@@ -60,7 +60,8 @@ Setiap siswa otomatis mendapat satu karakter (dari 12 karakter orisinal "Penghun
 - **Rekap Data** (guru) : Ringkasan, Hasil Ujian, Evaluasi Butir (daya beda, sebaran opsi), Pemetaan Pemahaman (heatmap siswa × topik), Kesalahan Umum, Per Siswa (kelebihan/kekurangan/saran), Gabungan Mapel; KKM bisa diatur; unduh CSV/cetak PDF. Siswa punya **Rekap Saya**.
 - **Database ExcelNation**: gabungan CBT + Database Eligible. Guru: tabel gabungan (rata-rata CBT, rapor Eligible, kelengkapan) + buka data Eligible tiap siswa. Siswa: mengisi data Eligible sendiri. Data Eligible disimpan di perangkat dan ikut Cadangan (Pengaturan). Data dari aplikasi Eligible lama bisa dipindah lewat *Cadangkan → Pulihkan*.
 
-## Pembaruan: Isian Singkat, Esai Kata Kunci, Tema Mistik, Gamifikasi
+## Pembaruan (DIHAPUS 29 Nov): Isian Singkat & Esai — tidak lagi tersedia untuk soal baru; soal lama tetap terbaca.
+## Riwayat: Isian Singkat, Esai Kata Kunci, Tema Mistik, Gamifikasi
 
 **Tipe soal baru**
 - *Isian Singkat*: kunci = satu/lebih jawaban diterima (satu per baris). Toleransi salah ketik ringan, urutan kata bebas, angka dibandingkan sebagai angka.
@@ -73,4 +74,28 @@ Setiap siswa otomatis mendapat satu karakter (dari 12 karakter orisinal "Penghun
 **Fitur siswa**: Peta Galaksi Belajar (planet per mapel), Prestasi (XP, level, streak, 14 lencana, misi), Pompom yang berevolusi (6 tahap), Kartu Prestasi (unduh PNG).
 
 ## Pembaruan Versi Final
-Lihat PANDUAN.md (hasil) dan PERBARUI-RAILWAY.md untuk daftar fitur baru dan langkah update Railway.
+- Tema lebih gelap (biru-malam) dengan bulan sabit bercahaya dan rasi bintang (Orion, Biduk, Gubug Penceng, Kalajengking, Kassiopeia, Kartika).
+- Header ringkas: ExcelNation · status online · nama siswa · Keluar. Tema/tampilan ada di sidebar & halaman Profile.
+- Pompom lebih hidup (bernapas, berkedip, melompat saat dicolek), Profile ala kartu karakter anime (stat Ilmu/Teliti/Jujur/Konsisten/Semangat, lencana).
+- Tombol Benar/Salah memakai centang.
+- Pemindai: bacaan otomatis dipasang ke soal terkait (rentang, teks di atas, nama tokoh/kata kunci, paragraf ke-N); petunjuk tidak lagi jadi bacaan.
+- Gambar tidak lagi dikecilkan; notifikasi "penyimpanan penuh" dihapus.
+- PWA: bisa dipasang di beranda Android/iPhone/laptop; tetap terbuka saat sinyal putus.
+- Performa: sinkronisasi adaptif, kompresi gzip, uji beban 30 siswa serentak (p95 15 ms). Lihat PERBARUI-RAILWAY.md untuk update web app Railway.
+
+## Pembaruan 25 Nov 2026 — Ketahanan, Susulan, Review, Editor
+- **Reset siswa diperbaiki:** reset/kumpul-paksa/buka-blokir kini memakai penghitung versi (bukan jam HP), sehingga siswa yang direset bisa langsung mengerjakan lagi dan tidak lagi melihat "ujian selesai".
+- **Sesi susulan:** di Pemantauan Live tombol **↺ Susulan** per siswa. Siswa yang terputus/kehabisan waktu **melanjutkan dari soal terakhir dengan jawaban tersimpan**; siswa yang belum mulai mendapat sesi baru. Reset juga membuka satu sesi penuh walau jadwal ujian sudah lewat.
+- **Review jawaban:** setelah guru memublikasikan nilai, siswa membuka **📝 Review jawaban** (jawaban, kunci, benar/salah/sebagian, pembahasan). Ujian yang sudah terlanjur dipublikasikan: klik Publikasikan ulang agar kunci ikut tersedia.
+- **Editor soal:** toolbar di **tiap kartu soal** (tebal, miring, garis bawah, coret, pangkat/indeks, jenis huruf termasuk Arab, ukuran, warna, stabilo, simbol, daftar, sisipkan gambar). Klik gambar untuk **zoom in/out**, geser, atur ukuran 25–100% atau hapus. Siswa juga bisa zoom gambar saat ujian.
+- **Tipe soal dipilih saat membuat ujian** bersama mapel (chip tipe di form jadwal; ubah lewat ⚙ Tipe).
+- **Centang Benar/Salah** tepat di tengah kotak.
+- **Notifikasi ujian di HP siswa:** pengingat 15 menit, 5 menit, dan saat mulai; kabar ujian baru & nilai dipublikasikan. Siswa menekan 🔔 Aktifkan notifikasi. Web Push (VAPID) butuh https; iPhone: pasang ke Layar Utama dulu (iOS 16.4+).
+- **Ketahanan koneksi & performa:** cap waktu memakai jam server, antrean kirim otomatis, pengiriman terakhir saat aplikasi ditutup, uji beban 30 siswa lancar.
+
+## Pembaruan 29 Nov 2026 — Sinkronisasi anti-gagal, Pemantauan Live, Riwayat ujian
+- **Pemantauan Live**: status siswa (Belum mulai / Mengerjakan / Terputus / Selesai / Diblokir) tampil dari server, diperbarui tiap 2 detik, lengkap dengan posisi soal. Bila indikator berubah merah (TERPUTUS), tekan **↻ Sinkronkan ulang**.
+- **Reset, Susulan, Kumpulkan, Buka blokir, +5 mnt**: dikirim langsung ke server; toast menyebut "(tercatat di server)". Jika gagal, tampil pesan GAGAL dan bisa diulang — tidak ada lagi perintah yang hilang diam-diam.
+- **Siswa**: setelah menekan Kumpulkan, tampil status "diterima server". Bila belum tersambung, aplikasi mengirim ulang otomatis; jangan tutup aplikasi sampai muncul ✔.
+- **E-Exam siswa** punya dua tab: *Ujian tersedia* dan *Riwayat & selesai* (ujian selesai/terlewat tetap tersimpan walau batas waktu lewat).
+- Perangkat dengan jam salah tidak lagi menyebabkan data hilang. HP lama otomatis diperbarui ke versi terbaru.

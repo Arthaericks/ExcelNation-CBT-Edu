@@ -27,3 +27,14 @@ Di Railway → Deployments → pilih deployment sebelumnya → Redeploy. Data ti
 - Kunci notifikasi (VAPID) dibuat otomatis dan disimpan di berkas data pada Volume — jangan hapus Volume.
 - Notifikasi mensyaratkan https (Railway sudah https) dan siswa menekan "Aktifkan notifikasi" sekali.
 - Ujian yang sudah dipublikasikan: klik **Publikasikan ulang** agar fitur Review jawaban memuat kunci.
+
+## Catatan pembaruan 29 Nov 2026 — Sinkronisasi anti-gagal & Pemantauan Live baru
+**Wajib** timpa `ExcelNation-CBT-Edu.html`, `server.js` dan `sw.js` (ketiganya), lalu commit & push. Data di Volume tidak berubah.
+- Penyebab masalah lama: server memakai jam HP siswa untuk menentukan data mana yang "terbaru", sehingga data siswa bisa dibuang diam-diam. Sekarang **server yang memberi cap waktu**, dan HP baru menganggap data terkirim setelah **server mengakui** (ack).
+- **Reset / Susulan / Kumpulkan / Buka blokir / +waktu** kini diproses atomik di server (satu perintah, bukan dua tulisan terpisah). Siswa menerima perintah ≤ 4 detik, bahkan saat sedang ujian.
+- **Pemantauan Live**: siswa mengirim denyut ringan tiap 4 detik, jadi langsung terlihat "Mengerjakan" walau jawaban belum terkirim. Ada indikator koneksi, tombol **↻ Sinkronkan ulang**, dan posisi soal siswa.
+- **Kumpul jawaban terjamin**: layar selesai menampilkan status "diterima server" dan terus mencoba mengirim ulang bila Wi-Fi putus.
+- Server restart / data hilang: HP guru & siswa otomatis sinkron penuh dan mengirim ulang data miliknya. Sesi guru tidak terputus saat redeploy.
+- HP/tab lama yang masih memakai versi lama otomatis memuat ulang ke versi terbaru (kecuali sedang ujian).
+- Isian singkat dan Esai **dihapus** dari pembuatan soal (soal lama tetap terbaca).
+- E-Exam siswa dipisah: **Ujian tersedia** dan **Riwayat & selesai** — riwayat tidak hilang walau batas waktu terlewat.
