@@ -99,3 +99,49 @@ Setiap siswa otomatis mendapat satu karakter (dari 12 karakter orisinal "Penghun
 - **Siswa**: setelah menekan Kumpulkan, tampil status "diterima server". Bila belum tersambung, aplikasi mengirim ulang otomatis; jangan tutup aplikasi sampai muncul ✔.
 - **E-Exam siswa** punya dua tab: *Ujian tersedia* dan *Riwayat & selesai* (ujian selesai/terlewat tetap tersimpan walau batas waktu lewat).
 - Perangkat dengan jam salah tidak lagi menyebabkan data hilang. HP lama otomatis diperbarui ke versi terbaru.
+
+## Ujian Praktik — Tahap 2
+Di editor soal klik **📦 Paket Ujian Praktik**, pilih paket per mapel. Tiap soal punya pilihan **🏛 Ruang ujian** (Masjid, GBK, Lab, dst). Tipe baru: Lab Praktik (bandul, gelombang, farmasi, hitungan), Genetika/Klinik, Pengolah Kata (Word), dan mode Hafalan pada Notasi Musik. Soal Word dan Desain dapat dikoreksi guru dengan rubrik lewat "Koreksi isian, esai & desain". Catatan: notasi Cherry Pink ditranskripsi dari foto, periksa dan sesuaikan di editor bila ada nada yang kurang tepat.
+
+## Pembaruan 21 Des 2026 — Podium & Database
+- **Podium Juara (dashboard siswa):** guru membuka *Hasil & Publikasi* → kartu **Podium Dashboard Siswa** → centang ujian yang nilainya di-ACC (hanya yang sudah dipublikasikan). Siswa melihat Top 3 + daftar peringkat berdasarkan rata-rata skor ujian yang dicentang. Bisa disembunyikan dengan tombol *Tampilkan ke siswa*.
+- **Tombol Database** kini ada di baris tombol dashboard siswa (di samping Peta Galaksi), berlogo kampus pilihan siswa (dari pilihan SNBP/SNBT/target prodi di Database). Lambang bawaan berupa monogram; guru dapat mengunggah logo resmi di *Database → Logo kampus*.
+- **Database Eligible diperbarui:** tabel TKA, Rasionalisasi PTN, komposit SNBP, peta risiko, UKT, cover & PDF baru. Tabel gabungan memakai nilai rapor sem 1–5 (tidak ada lagi proyeksi sem 5).
+
+## Pembaruan 22 Des 2026
+- Intro sinematik 10 detik + musik latar samar (tombol 🔊 di bilah atas; lebih pelan saat ujian).
+- Ujian praktik kini hanya Biologi & Fisika (Lab layar penuh: kancing genetika, mitosis/meiosis, replikasi-transkripsi-translasi, rakit nukleotida, fotosintesis; gelombang, listrik statis, listrik dinamis). Rotasi layar bukan pelanggaran.
+- Animasi kirim jawaban (stopwatch → Pompom) + bukti terima berkode; tombol "Verifikasi kelengkapan kiriman" di Pemantauan guru (cek checksum ke server, unduh CSV).
+- Wacana 1 / Wacana 2 pada soal bacaan; kotak bacaan & soal lebih tegas.
+- Foto profil siswa; Isi Raport Manual di Database untuk siswa di luar 11 orang.
+
+## Pembaruan 22 Des 2026 (b)
+- Intro = video 10 detik dari GIF asli (tanpa layar "ketuk"; bila browser memblokir suara, sentuh layar sekali).
+- Musik latar berupa rekaman (bukan sintesis di HP).
+- Huruf soal/bacaan/opsi diperkecil.
+- Tingkat kesulitan soal diperkirakan otomatis (bisa diubah guru) dan dipakai dalam IRT: b = w·b_awal + (1−w)·b_data, w = 10/(10+N).
+
+## Pembaruan 22 Des 2026 (c) — Intro, tema, data siswa
+- Intro baru (10,5 detik): buku jatuh, terbuka tertiup angin, melesat, galaksi, jam berdentang dengan gelombang getaran, logo. Suara harpa + gamelan. Tanpa tombol; bila peramban menahan suara, sentuh layar sekali. Suara di dalam aplikasi diatur tombol 🔊.
+- Tema Emas · Perak · Biru Laut, latar lebih gelap, rasi bintang emas-perak. Merah/hijau tetap untuk status salah/benar.
+- Guru → Database → **Data rasionalisasi kiriman siswa**: nilai raport isian siswa, mapel pilihan, pilihan SNBP/SNBT. Tombol **Lihat** membuka data lengkapnya. Hanya berjalan lewat server (Railway), dan `server.js` yang baru wajib ikut diunggah.
+- Data yang sudah diisi siswa sebelumnya terkirim otomatis saat siswa masuk lagi di perangkat yang sama.
+- Perbaikan: foto profil siswa sekarang diterima server.
+- Sertifikat yang sangat besar (gabungan > 1,4 MB per siswa) mungkin tampil tanpa gambar di akun guru.
+
+## Pembaruan 23 Des 2026 — Intro HP/laptop, tema ungu, lagu, cetak soal
+- Intro mengikuti layar saat aplikasi dibuka: potret di HP, lanskap di laptop. Video dan warnanya sama, suaranya baru (buku jatuh, angin, melesat, jam berputar, dentang).
+- Tema kembali ungu gelap galaksi; tulisan ExcelNation bergradasi putih-biru. Logo tetap.
+- Musik dalam aplikasi: "The Dream Chaser" (instrumental asli, 72 detik, berulang), lebih pelan saat ujian; tombol 🔊 untuk mematikan.
+- Dashboard siswa: menu berbentuk kotak.
+- Guru → Kelola Ujian → **📄 Bagikan soal + kunci**: PDF atau Word berkop ExcelNation beserta kriteria ujian. PDF dibuat paling andal di Chrome. Di Word, gambar kadang tidak tampil di sebagian aplikasi HP.
+
+## Pembaruan 23 Desember (b)
+- Warna: ungu gelap bercampur navy.
+- Intro: suara buku terbuka, melesat, jam berputar (tek), lalu tiga dentang lambat. Durasi 13,6 detik.
+- Musik latar: Guru → Pengaturan → Musik latar aplikasi → Pilih lagu (MP3/M4A, maks. 8 MB). Diputar samar; siswa menerimanya otomatis lewat server.
+- Unggah ulang seluruh berkas, termasuk server.js dan sw.js.
+
+## Pembaruan 23 Desember (c)
+- Warna lebih gelap: ungu tua, navy, biru samudra.
+- Suara intro otomatis: pasang aplikasi ke layar utama dari alamat Railway (Android: Chrome > menu > Tambahkan ke layar utama; laptop: ikon Instal di bilah alamat), lalu buka lewat ikonnya. Di tab browser biasa atau iPhone, suara bisa tetap dibisukan sampai layar disentuh.

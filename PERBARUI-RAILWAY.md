@@ -38,3 +38,9 @@ Di Railway → Deployments → pilih deployment sebelumnya → Redeploy. Data ti
 - HP/tab lama yang masih memakai versi lama otomatis memuat ulang ke versi terbaru (kecuali sedang ujian).
 - Isian singkat dan Esai **dihapus** dari pembuatan soal (soal lama tetap terbaca).
 - E-Exam siswa dipisah: **Ujian tersedia** dan **Riwayat & selesai** — riwayat tidak hilang walau batas waktu terlewat.
+
+---
+## Pembaruan 13 Des 2026 — Ujian Praktik Tahap 2 (build 2026.12.13-prak2)
+Ganti 3 file di repo GitHub: `ExcelNation-CBT-Edu.html`, `sw.js`, `server.js` (server tidak berubah). Data di Railway tidak hilang; HP siswa memuat versi baru otomatis.
+
+Baru: ruang tematik (Masjid, Stadion GBK, Lab Terpadu, Lab Fisika, Farmasi, Klinik, Ruang Seni, Lab Komputer); Lab Bandul dan Gelombang; Farmasi (neraca digital, gelas ukur); Klinik Genetika (Punnett: monohibrid, dihibrid, golongan darah, buta warna); Simulator MS Word (garis ###, tabel, drop cap, kolom, bentuk, gambar); Hafalan Notasi (Cherry Pink); paket PAIBP (jenazah, wudhu, zakat/waris), PJOK (senam lantai, kebugaran).
