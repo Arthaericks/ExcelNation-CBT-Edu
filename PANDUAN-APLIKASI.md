@@ -145,3 +145,31 @@ Di editor soal klik **📦 Paket Ujian Praktik**, pilih paket per mapel. Tiap so
 ## Pembaruan 23 Desember (c)
 - Warna lebih gelap: ungu tua, navy, biru samudra.
 - Suara intro otomatis: pasang aplikasi ke layar utama dari alamat Railway (Android: Chrome > menu > Tambahkan ke layar utama; laptop: ikon Instal di bilah alamat), lalu buka lewat ikonnya. Di tab browser biasa atau iPhone, suara bisa tetap dibisukan sampai layar disentuh.
+
+
+## GO-UTBK (baru)
+**Perlu unggah ulang ke Railway:** ExcelNation-CBT-Edu.html, server.js, dan sw.js.
+
+Guru, menu GO-UTBK:
+1. Bank Soal: pindai Word/PDF/TXT (ada template), foto soal, atau ketik manual.
+2. Jadwalkan Try Out: pilih subtes, soal per siswa, menit, jeda (min 10 detik), kode.
+3. Skor & Laporan: Hitung skor IRT, lihat laporan kelas (CSV/PDF) dan individual (gambar/PDF), lalu Publikasikan.
+
+Siswa: tombol GO-UTBK di dashboard (di sebelah Database). HP otomatis mendatar. Pengawasan Live menampilkan HP/Laptop.
+
+Catatan: skor adalah perkiraan (bukan hasil resmi UTBK). "Baca teks" dari foto butuh internet dan hasilnya perlu diperiksa; gambar dipotong manual.
+
+## Pembaruan 26 Des 2026 (build 2026.12.26-menu)
+**Perlu unggah ulang:** ExcelNation-CBT-Edu.html, server.js, sw.js.
+- Musik latar sangat pelan selama E-Exam dan GO-UTBK, kembali normal setelah selesai.
+- Menu guru di HP/tablet: tombol garis tiga di kiri atas.
+- Ujian yang dihapus masuk "Arsip ujian" (Pengaturan) dan bisa dipulihkan. Jawaban yang di-reset tetap disimpan salinannya di server.
+- **Penting (Railway):** data hanya awet bila ada Volume di /data dan variabel DATA_DIR=/data. Aplikasi menampilkan peringatan merah di dashboard guru bila belum.
+
+## 26 Desember 2026 — Cadangan otomatis, NISN, analisis butir
+- Cadangan otomatis di server: keadaan awal hari (14 hari), keadaan terbaru tiap 15 menit bila berubah (7 hari). Folder DATA_DIR/backups.
+- Guru → Pengaturan → Cadangan otomatis: buat sekarang, unduh, pulihkan (hanya data yang hilang), pulihkan dari file.
+- Bila berkas data rusak, server memakai cadangan terbaru.
+- Cadangan berada di server yang sama: tetap unduh salinan sesekali dan pasang Volume di Railway.
+- GO-UTBK: NISN diambil dari database. NISN yang belum ada diisi guru di GO-UTBK → Skor & Laporan.
+- Analisis butir soal: GO-UTBK → Skor & Laporan → Lihat analisis.

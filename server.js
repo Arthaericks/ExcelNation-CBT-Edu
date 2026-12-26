@@ -8,9 +8,20 @@ const DATA_DIR=path.resolve(process.env.DATA_DIR||__dirname), DATA=path.join(DAT
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const TEACHER=process.env.TEACHER_CODE?sha(String(process.env.TEACHER_CODE).trim()):'e71528abf228cf68f827c130d65e94fd788e99d23d4934b30d7ce48e58b3fea4';
 const HTML=path.join(__dirname,'ExcelNation-CBT-Edu.html');
+const MUS=path.join(DATA_DIR,'excelnation-music.bin'), MUSJ=MUS+'.json'; // lagu latar unggahan guru
 fs.mkdirSync(DATA_DIR,{recursive:true});
+/* di Railway data hanya awet bila berada di dalam Volume */
+const VOL=process.env.RAILWAY_VOLUME_MOUNT_PATH, PERSIST=!(process.env.RAILWAY_ENVIRONMENT||process.env.RAILWAY_ENVIRONMENT_NAME||process.env.RAILWAY_PROJECT_ID)||(!!VOL&&(DATA_DIR+path.sep).startsWith(path.resolve(VOL)+path.sep));
 let store=new Map(), ver=0, unlocked=new Map(), pushSubs={}, vapid=null; // unlocked: nis -> Set(examId)
-try{ const j=JSON.parse(fs.readFileSync(DATA,'utf8')); ver=j.ver||0; Object.entries(j.data||{}).forEach(([k,v])=>store.set(k,v)); Object.entries(j.unlocked||{}).forEach(([n,a])=>unlocked.set(n,new Set(a))); pushSubs=j.push||{}; vapid=j.vapid||null; console.log('Data dimuat:',store.size,'entri dari',DATA); }catch(e){ console.log('Data baru (belum ada berkas data).'); }
+const BRE=/^(excelnation-data|terbaru|manual|sebelum-pulih)-[0-9T-]+\.json(\.gz)?$/;
+const readBak=n=>{ const b=fs.readFileSync(path.join(BAK,n)); return JSON.parse((n.endsWith('.gz')?zlib.gunzipSync(b):b).toString('utf8')); };
+const listBak=()=>{ try{ return fs.readdirSync(BAK).filter(n=>BRE.test(n)).map(n=>{ const st=fs.statSync(path.join(BAK,n)); return {name:n,size:st.size,at:st.mtimeMs}; }).sort((a,b)=>b.at-a.at); }catch(e){ return []; } };
+function apply(j){ ver=j.ver||0; Object.entries(j.data||{}).forEach(([k,v])=>store.set(k,v)); Object.entries(j.unlocked||{}).forEach(([n,a])=>unlocked.set(n,new Set(a))); pushSubs=j.push||{}; vapid=j.vapid||null; }
+try{ apply(JSON.parse(fs.readFileSync(DATA,'utf8'))); console.log('Data dimuat:',store.size,'entri dari',DATA); }
+catch(e){
+  if(fs.existsSync(DATA)){ console.error('Berkas data rusak:',e.message); try{ fs.renameSync(DATA,DATA+'.rusak-'+Date.now()); }catch(_){} }
+  const ok=listBak().some(x=>{ try{ apply(readBak(x.name)); console.log('Data dipulihkan dari cadangan',x.name); return true; }catch(_){ return false; } });
+  if(!ok) console.log('Data baru (belum ada berkas data).'); }
 let dirty=false;
 const INST=crypto.randomBytes(6).toString('hex'); // berubah tiap server dihidupkan ulang -> klien sinkron penuh
 let BUILD='';
@@ -22,9 +33,26 @@ setInterval(()=>{ const t=Date.now(); live.forEach((v,k)=>{ if(t-v.t>6*3600e3) l
 function put(k,val){ const old=store.get(k); const ts=Math.max(Date.now(),(old?old.ts:0)+1); store.set(k,{val,ts,ver:++ver}); dirty=true; return ts; }
 const ent=(k)=>{ const e=store.get(k); return e?{val:e.val,ts:e.ts,ver:e.ver}:{val:null,ts:0,ver:0}; };
 function snapshot(){ const o={}; store.forEach((v,k)=>o[k]=v); const u={}; unlocked.forEach((s,n)=>u[n]=[...s]); return JSON.stringify({ver,data:o,unlocked:u,push:pushSubs,vapid}); }
-function dailyBackup(){ try{ fs.mkdirSync(BAK,{recursive:true}); const f=path.join(BAK,'excelnation-data-'+new Date().toISOString().slice(0,10)+'.json'); if(!fs.existsSync(f)&&fs.existsSync(DATA)) fs.copyFileSync(DATA,f);
-  fs.readdirSync(BAK).filter(n=>/^excelnation-data-.*\.json$/.test(n)).sort().slice(0,-14).forEach(n=>fs.unlinkSync(path.join(BAK,n))); }catch(e){ console.error('Backup harian gagal:',e.message); } }
+const wib=()=>new Date(Date.now()+7*3600e3).toISOString();
+const stamp=()=>wib().slice(0,19).replace(/:/g,'-');
+function writeBak(name){ fs.mkdirSync(BAK,{recursive:true}); const f=path.join(BAK,name); fs.writeFileSync(f+'.tmp',zlib.gzipSync(snapshot())); fs.renameSync(f+'.tmp',f); }
+function prune(){ const keep={'excelnation-data':14,terbaru:7,manual:10,'sebelum-pulih':5}, n={}; let total=0, i=0;
+  listBak().forEach(x=>{ const t=BRE.exec(x.name)[1]; n[t]=(n[t]||0)+1; total+=x.size; if(n[t]>keep[t]||(total>300e6&&i>=3)) fs.unlinkSync(path.join(BAK,x.name)); i++; }); }
+let bakVer=-1, bakAt=0;
+/* dua salinan otomatis per hari: keadaan awal hari (tidak ditimpa) dan keadaan terbaru (tiap 15 menit bila berubah) */
+function dailyBackup(){ try{ if(!store.size) return; const d=wib().slice(0,10); let made=false;
+  if(!fs.existsSync(path.join(BAK,'excelnation-data-'+d+'.json.gz'))&&!fs.existsSync(path.join(BAK,'excelnation-data-'+d+'.json'))){ writeBak('excelnation-data-'+d+'.json.gz'); made=true; }
+  if(ver!==bakVer&&Date.now()-bakAt>15*60e3){ writeBak('terbaru-'+d+'.json.gz'); bakVer=ver; bakAt=Date.now(); made=true; }
+  if(made) prune(); }catch(e){ console.error('Backup otomatis gagal:',e.message); } }
+setTimeout(dailyBackup,5000).unref(); setInterval(dailyBackup,10*60e3).unref();
+/* pulihkan: hanya mengembalikan yang hilang, data yang ada sekarang tidak ditimpa */
+function restoreMissing(j){ if(!j||typeof j.data!=='object') throw new Error('format'); writeBak('sebelum-pulih-'+stamp()+'.json.gz'); let n=0;
+  Object.entries(j.data).forEach(([k,e])=>{ const c=store.get(k); if(e&&e.val!==null&&e.val!==undefined&&(!c||c.val===null)){ put(k,e.val); n++; } }); prune(); flush(); return n; }
 setInterval(()=>{ if(!dirty) return; dirty=false; fs.writeFile(DATA+'.tmp',snapshot(),err=>{ if(err) return console.error('Gagal menyimpan:',err.message); fs.rename(DATA+'.tmp',DATA,e=>{ if(e) console.error(e.message); else dailyBackup(); }); }); },2000);
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+const fnv=t=>{ let h=0x811c9dc5; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h.toString(16).padStart(8,'0'); };
+let _fl=0; function flushSoon(){ if(_fl) return; _fl=setTimeout(()=>{ _fl=0; if(!dirty) return; dirty=false; fs.writeFile(DATA+'.tmp',snapshot(),err=>{ if(!err) fs.rename(DATA+'.tmp',DATA,()=>{}); }); },150); }
+const rcpt=(k)=>{ const e=store.get(k), a=e&&e.val; if(!a) return {found:false}; const ans=a.answers||{}; return {found:true,sub:!!a.submitted,rev:a.rev||0,na:Object.keys(ans).length,chk:fnv(stable(ans)),cchk:a.chk||'',cna:a.na==null?null:a.na,total:a.total||0,bytes:JSON.stringify(a).length,at:a.submittedAt||0}; };
 function flush(){ try{ fs.writeFileSync(DATA,snapshot()); }catch(e){} }
 ['SIGINT','SIGTERM'].forEach(s=>process.on(s,()=>{ flush(); process.exit(0); }));
 /* ---- Web Push (VAPID, tanpa payload & tanpa dependensi) ---- */
@@ -49,17 +77,19 @@ const fails=new Map();
 function blocked(key){ const f=fails.get(key); return !!(f&&f.until>Date.now()); }
 function fail(key,max,win,lock){ const t=Date.now(); let f=fails.get(key); if(!f||t-f.first>win) f={n:0,first:t,until:0,win}; f.n++; if(f.n>=max) f.until=t+lock; fails.set(key,f); }
 const ipOf=req=>TRUST?(String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress):req.socket.remoteAddress;
-const TEACHER_ONLY=/^(key:|cfg:|res:|bank:|man:)/;
+const TEACHER_ONLY=/^(key:|cfg:|res:|bank:|man:|gobank:|gores:|arc:)/;
 const role=req=>{ const t=req.headers['x-teacher']; return t&&tokOk(t)?'teacher':'student'; };
 const nisOf=req=>String(req.headers['x-nis']||'').slice(0,20);
 function canRead(k,r,nis){
   if(r==='teacher') return true; if(TEACHER_ONLY.test(k)) return false; if(k.startsWith('draft:')) return false;
   let m; if((m=k.match(/^(?:att|ctl):[^:]+:(.+)$/))) return m[1]===nis;
+  if((m=k.match(/^elg:(?:sp|g):(.+)$/))) return m[1]===nis;
+  if((m=k.match(/^gonisn:(.+)$/))) return m[1]===nis;
   if((m=k.match(/^qs:(.+)$/))) return !!(unlocked.get(nis)&&unlocked.get(nis).has(m[1]));
   return true;
 }
 function studentAtt(m,nis,val,old){ /* aturan tulis attempt siswa: tahan jam salah, tulisan basi, reset/kumpul-paksa/susulan */
-  if(m[2]!==nis||!nis) return {bad:'nis'}; if(!val||typeof val!=='object'||JSON.stringify(val).length>2e6) return {rej:1};
+  if(m[2]!==nis||!nis) return {bad:'nis'}; if(!val||typeof val!=='object'||JSON.stringify(val).length>6e6) return {rej:1};
   const exId=m[1], ov=old&&old.val, ct=(store.get('ctl:'+exId+':'+nis)||{}).val||{};
   if((ct.rv||0)>(val.rv||0)) return {rej:1};                 // sudah direset guru -> tulisan lama ditolak
   if(ov){ if((ov.ov||0)>(val.ov||0)) return {rej:1};         // susulan dibuka -> tulisan lama ditolak
@@ -81,7 +111,29 @@ http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x'), r=role(req), nis=nisOf(req), ip=ipOf(req);
   try{
     if(u.pathname==='/healthz'){ res.writeHead(200,{...HEAD,'Content-Type':'text/plain'}); return res.end('ok'); }
-    if(u.pathname==='/api/ping') return send(res,200,{app:'excelnation',now:Date.now(),inst:INST,build:BUILD});
+    if(u.pathname==='/api/ping') return send(res,200,{app:'excelnation',now:Date.now(),inst:INST,build:BUILD,persist:PERSIST});
+    if(u.pathname==='/api/music'){
+      if(req.method==='GET'||req.method==='HEAD'){ let m,d; try{ m=JSON.parse(fs.readFileSync(MUSJ,'utf8')); d=fs.readFileSync(MUS); }catch(e){ res.writeHead(404,HEAD); return res.end(); }
+        const q=u.searchParams.get('v'); if(q&&q!==m.v){ res.writeHead(404,HEAD); return res.end(); }
+        res.writeHead(200,{...HEAD,'Content-Type':m.type,'Content-Length':d.length,'Cache-Control':'no-store'}); return res.end(req.method==='HEAD'?undefined:d); }
+      if(r!=='teacher') return send(res,403,{error:'x'});
+      if(req.method==='DELETE'){ [MUSJ,MUS].forEach(f=>{ try{ fs.unlinkSync(f); }catch(e){} }); return send(res,200,{ok:true}); }
+      if(req.method==='POST'){ const parts=[]; let n=0; for await(const c of req){ n+=c.length; if(n>8.2e6){ res.writeHead(413,HEAD); return res.end('Terlalu besar'); } parts.push(c); }
+        const ct=String(req.headers['content-type']||''), type=/^audio\/[\w.+-]+$/.test(ct)?ct:'audio/mpeg';
+        fs.writeFileSync(MUS,Buffer.concat(parts)); fs.writeFileSync(MUSJ,JSON.stringify({v:String(req.headers['x-v']||'').slice(0,20),type})); return send(res,200,{ok:true}); }
+      return send(res,405,{error:'x'});
+    }
+    if(u.pathname==='/api/backups'){ if(r!=='teacher') return send(res,403,{error:'Sesi guru tidak valid. Masuk ulang.'});
+      try{
+        if(req.method==='POST'){ const b=await body(req,120e6);
+          if(b.op==='now'){ writeBak('manual-'+stamp()+'.json.gz'); prune(); return send(res,200,{ok:true}); }
+          if(b.op==='restore'&&BRE.test(String(b.name))) return send(res,200,{ok:true,n:restoreMissing(readBak(String(b.name)))});
+          if(b.op==='upload') return send(res,200,{ok:true,n:restoreMissing(b.data)});
+          return send(res,400,{error:'Permintaan tidak dikenal.'}); }
+        const nm=u.searchParams.get('name');
+        if(nm){ if(!BRE.test(nm)) return send(res,400,{error:'x'}); const j=readBak(nm); delete j.vapid; delete j.push; return send(res,200,j); }
+        return send(res,200,{list:listBak()});
+      }catch(e){ console.error(e); return send(res,500,{error:'Cadangan gagal diproses.'}); } }
     if(u.pathname==='/api/whoami') return send(res,200,{role:r});
     if(u.pathname==='/api/teacher-login'&&req.method==='POST'){
       const key='tl:'+ip; if(blocked(key)) return send(res,429,{error:'Terlalu banyak percobaan. Coba lagi beberapa menit.'});
@@ -99,8 +151,9 @@ http.createServer(async(req,res)=>{
         let m;
         if((m=k.match(/^att:([^:]+):(.+)$/))){ const w=studentAtt(m,nis,it.val,old); if(w.bad){ out[k]={s:'rej',why:w.bad}; return; }
           if(w.keep){ out[k]={s:'ok',cur:ent(k)}; return; } if(w.rej){ out[k]={s:'rej',cur:ent(k)}; return; }
-          const ts=put(k,w.val); out[k]=w.changed?{s:'ok',cur:{val:w.val,ts,ver}}:{s:'ok'}; n++; return; }
-        if((m=k.match(/^av:(.+)$/))&&m[1]===nis&&JSON.stringify(it.val||'').length<400e3){ put(k,it.val); out[k]={s:'ok'}; n++; return; }
+          const ts=put(k,w.val); if(w.val.submitted) flushSoon(); out[k]=w.changed?{s:'ok',cur:{val:w.val,ts,ver}}:{s:'ok'}; n++; return; }
+        if((m=k.match(/^avp?:(.+)$/))&&m[1]===nis&&JSON.stringify(it.val||'').length<400e3){ put(k,it.val); out[k]={s:'ok'}; n++; return; }
+        if((m=k.match(/^elg:(sp|g):(.+)$/))&&nis&&m[2]===nis&&typeof it.val==='object'&&JSON.stringify(it.val||'').length<1.8e6){ put(k,it.val); out[k]={s:'ok'}; n++; return; }
         out[k]={s:'rej',why:'forbidden'}; });
       return send(res,200,{ok:true,n,v:ver,now:Date.now(),inst:INST,build:BUILD,res:out}); }
     if(u.pathname==='/api/hb'&&req.method==='POST'){ if(r!=='student'||!nis) return send(res,200,{now:Date.now(),inst:INST,build:BUILD}); const b=await body(req,2048); const id=String(b.id||'').slice(0,60); if(!id) return send(res,400,{error:'x'});
@@ -110,13 +163,15 @@ http.createServer(async(req,res)=>{
       live.forEach((v,k)=>{ if(k.startsWith(id+':')){ const nn=k.slice(id.length+1); rows[nn]={hb:v.t,cur:v.cur,n:v.n,viol:v.viol,rev:v.rev,st:v.st,blk:v.blk,ua:v.ua}; } });
       store.forEach((e,k)=>{ if(!e.val||!k.startsWith('att:'+id+':')) return; const nn=k.slice(5+id.length), a=e.val, o=rows[nn]||(rows[nn]={hb:0}); o.att={sub:!!a.submitted,forced:!!a.forced,blk:!!a.blocked,viol:a.viol||0,na:Object.keys(a.answers||{}).length,dl:a.deadline||0,rev:a.rev||0,sa:a.startedAt||0,at:a.submittedAt||0,rs:a.reason||'',cur:a.cur||0,ts:e.ts,uv:a.uv||0}; });
       return send(res,200,{now:Date.now(),inst:INST,rows}); }
+    if(u.pathname==='/api/receipt'){ const id=String(u.searchParams.get('id')||''), nn=r==='teacher'?String(u.searchParams.get('nis')||nis):nis; if(!nn) return send(res,200,{found:false}); return send(res,200,{...rcpt('att:'+id+':'+nn),now:Date.now()}); }
+    if(u.pathname==='/api/audit'){ if(r!=='teacher') return send(res,403,{error:'x'}); const id=String(u.searchParams.get('id')||''); const rows={}; store.forEach((e,k)=>{ if(e.val&&k.startsWith('att:'+id+':')) rows[k.slice(5+id.length)]=rcpt(k); }); return send(res,200,{now:Date.now(),rows}); }
     if(u.pathname==='/api/ctl'&&req.method==='POST'){ if(r!=='teacher') return send(res,403,{error:'Sesi guru tidak valid. Masuk ulang.'}); const b=await body(req,4096); const id=String(b.id||''), nn=String(b.nis||''), op=String(b.op||'');
       const ex=store.get('exam:'+id); if(!ex||!ex.val||!nn) return send(res,404,{error:'Ujian/siswa tidak ditemukan'});
       const ck='ctl:'+id+':'+nn, ak='att:'+id+':'+nn, t=Date.now(); const c={...((store.get(ck)||{}).val||{}),v2:true}; const a0=(store.get(ak)||{}).val||null; let a=a0?{...a0}:null, ach=false;
       if(op==='unblock'){ c.uv=(c.uv||0)+1; c.unblockAt=t; if(a){ a.blocked=false; a.viol=0; a.uv=c.uv; ach=true; } }
       else if(op==='time'){ c.extraMs=(c.extraMs||0)+(Math.max(1,Math.min(120,+b.min||5))*60000); }
       else if(op==='force'){ c.fv=(c.fv||0)+1; c.forceAt=t; if(a){ a.fv=c.fv; if(!a.submitted){ a.submitted=true; a.submittedAt=t; a.forced=true; a.reason='Dikumpulkan oleh guru'; } ach=true; } }
-      else if(op==='reset'){ c.rv=(c.rv||0)+1; c.resetAt=t; c.mk={until:Math.max(t+((ex.val.duration)||60)*60000+60000,(c.mk&&c.mk.until)||0)}; c.extraMs=0; if(a0){ a=null; ach=true; } live.delete(id+':'+nn); }
+      else if(op==='reset'){ c.rv=(c.rv||0)+1; c.resetAt=t; c.mk={until:Math.max(t+((ex.val.duration)||60)*60000+60000,(c.mk&&c.mk.until)||0)}; c.extraMs=0; if(a0){ a=null; ach=true; } live.delete(id+':'+nn); if(a0) put('arc:att:'+id+':'+nn+':'+t,a0); }
       else if(op==='makeup'){ const m=Math.max(5,Math.min(600,+b.min||30)); c.mk={until:t+m*60000}; if(a){ c.ov=(c.ov||0)+1; c.ovMs=m*60000; c.extraMs=0; a={...a,submitted:false,forced:false,reason:'',blocked:false,ov:c.ov,reopened:(a.reopened||0)+1,deadline:t+m*60000,fv:Math.max(a.fv||0,c.fv||0),rev:(a.rev||0)+1}; delete a.submittedAt; ach=true; } }
       else return send(res,400,{error:'op?'});
       put(ck,c); if(ach) put(ak,a);
